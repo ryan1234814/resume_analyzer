@@ -68,4 +68,6 @@ export interface AnalysisResult {
   };
   criticalIssues: string[];
   coverLetter: string;
+  refinedSummary?: string;
+  refinedSkills?: string;
 }

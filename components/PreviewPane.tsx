@@ -125,19 +125,27 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ profile, setProfile, a
 
       {/* Dynamic Sections */}
       {profile.sectionOrder.map(sectionKey => {
-          if (sectionKey === 'summary' && profile.summary) {
+          if (sectionKey === 'summary' && (profile.summary || (showEnhanced && analysis?.refinedSummary))) {
+              const displaySummary = showEnhanced && analysis?.refinedSummary ? analysis.refinedSummary : profile.summary;
               return (
                 <div key="summary" className="mb-6">
-                    <h2 className="text-lg font-bold uppercase border-b border-slate-300 mb-2">Professional Summary</h2>
-                    <p className="text-sm text-slate-700 leading-relaxed">{profile.summary}</p>
+                    <h2 className="text-lg font-bold uppercase border-b border-slate-300 mb-2">
+                      Professional Summary
+                      {showEnhanced && analysis?.refinedSummary && <span className="text-xs font-normal text-green-600 ml-2">✨ AI Enhanced</span>}
+                    </h2>
+                    <p className="text-sm text-slate-700 leading-relaxed">{displaySummary}</p>
                 </div>
               );
           }
-          if (sectionKey === 'skills' && profile.skills) {
+          if (sectionKey === 'skills' && (profile.skills || (showEnhanced && analysis?.refinedSkills))) {
+              const displaySkills = showEnhanced && analysis?.refinedSkills ? analysis.refinedSkills : profile.skills;
               return (
                 <div key="skills" className="mb-6">
-                    <h2 className="text-lg font-bold uppercase border-b border-slate-300 mb-2">Technical Skills</h2>
-                    <p className="text-sm text-slate-700">{profile.skills}</p>
+                    <h2 className="text-lg font-bold uppercase border-b border-slate-300 mb-2">
+                      Technical Skills
+                      {showEnhanced && analysis?.refinedSkills && <span className="text-xs font-normal text-green-600 ml-2">✨ AI Enhanced</span>}
+                    </h2>
+                    <p className="text-sm text-slate-700">{displaySkills}</p>
                 </div>
               );
           }
@@ -223,18 +231,58 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ profile, setProfile, a
     </div>
   );
 
-  const CoverLetterView = () => (
-    <div className="bg-white shadow-lg p-12 min-h-[11in] w-full max-w-[8.5in] mx-auto text-slate-800 whitespace-pre-wrap leading-relaxed font-serif relative transition-all duration-300" id="cover-letter-document">
-      {analysis?.coverLetter ? (
-        analysis.coverLetter
-      ) : (
-        <div className="flex flex-col items-center justify-center h-full text-slate-400">
-          <Mail size={48} className="mb-4 opacity-50" />
-          <p>Analyzing profile to generate tailored cover letter...</p>
+  const CoverLetterView = () => {
+    if (!analysis?.coverLetter) {
+      return (
+        <div className="bg-white shadow-lg p-12 min-h-[11in] w-full max-w-[8.5in] mx-auto text-slate-800 relative transition-all duration-300" id="cover-letter-document">
+          <div className="flex flex-col items-center justify-center h-full text-slate-400">
+            <Mail size={48} className="mb-4 opacity-50" />
+            <p>Click the analyze button to generate a tailored cover letter...</p>
+          </div>
         </div>
-      )}
-    </div>
-  );
+      );
+    }
+
+    // Split the cover letter by newlines and render each line properly
+    const lines = analysis.coverLetter.split('\n');
+
+    return (
+      <div className="bg-white shadow-lg p-12 min-h-[11in] w-full max-w-[8.5in] mx-auto text-slate-800 relative transition-all duration-300" id="cover-letter-document" style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}>
+        {lines.map((line, idx) => {
+          const trimmed = line.trim();
+          
+          // Empty lines become spacers
+          if (trimmed === '') {
+            return <div key={idx} className="h-4" />;
+          }
+          
+          // "Dear Hiring Manager," or "Dear ..." - salutation
+          if (trimmed.startsWith('Dear ')) {
+            return <p key={idx} className="text-base text-slate-800 mb-1">{trimmed}</p>;
+          }
+          
+          // "Sincerely," or "Best regards," etc - closing
+          if (trimmed === 'Sincerely,' || trimmed === 'Best regards,' || trimmed === 'Regards,' || trimmed === 'Best,' || trimmed === 'Warm regards,') {
+            return <p key={idx} className="text-base text-slate-800 mt-4 mb-1">{trimmed}</p>;
+          }
+          
+          // Date line detection (starts with a month name)
+          const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+          if (months.some(m => trimmed.startsWith(m))) {
+            return <p key={idx} className="text-base text-slate-700 mb-1">{trimmed}</p>;
+          }
+
+          // Name after "Sincerely," - make it bold
+          if (idx > 0 && (lines[idx - 1]?.trim() === 'Sincerely,' || lines[idx - 1]?.trim() === 'Best regards,' || lines[idx - 1]?.trim() === 'Regards,')) {
+            return <p key={idx} className="text-base font-semibold text-slate-900">{trimmed}</p>;
+          }
+          
+          // Regular paragraph text
+          return <p key={idx} className="text-base text-slate-700 leading-relaxed mb-0">{trimmed}</p>;
+        })}
+      </div>
+    );
+  };
 
   return (
     <div className={`flex flex-col h-full bg-slate-100 relative ${className}`}>
