@@ -7,13 +7,13 @@ const path = require('path');
 const fs = require('fs');
 
 // Load env from root
-dotenv.config({ path: path.join(__dirname, '../.env') });
+dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 
-const PORT = 3001;
+const PORT = process.env.PORT || 3001;
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 
 if (!GROQ_API_KEY) {
@@ -62,7 +62,7 @@ class SimpleVectorStore {
 
     search(queryText, topK = 3) {
         const queryKeywords = this.extractKeywords(queryText);
-        
+
         const results = this.documents.map(doc => {
             const similarity = this.keywordSimilarity(queryKeywords, doc.keywords);
             return { ...doc, score: similarity };
@@ -106,13 +106,13 @@ app.get('/', (req, res) => {
 app.post('/api/parse-resume', async (req, res) => {
     try {
         const { base64Data, mimeType } = req.body;
-        
+
         if (!base64Data || !mimeType) {
             return res.status(400).json({ error: "Missing base64Data or mimeType" });
         }
 
         console.log(`[PARSE] Received resume. Mime: ${mimeType}, Data length: ${base64Data.length}`);
-        
+
         // Step 1: Extract text from the PDF
         let resumeText = "";
         try {
@@ -191,10 +191,10 @@ ${resumeText}`
 app.post('/api/analyze-resume', async (req, res) => {
     try {
         const { profile } = req.body;
-        
+
         // 1. Store resume in Vector DB
         const resumeText = `${profile.summary || ''} \n ${(profile.experience || []).map(e => `${e.role} at ${e.company}: ${e.description}`).join('\n')}`;
-        
+
         try {
             vectorStore.addDocument(resumeText, {
                 role: profile.targetJobTitle || "General",
@@ -212,7 +212,7 @@ app.post('/api/analyze-resume', async (req, res) => {
             projects: (profile.projects || []).map(({ refinedBullets, ...rest }) => rest),
             customSections: profile.customSections,
         };
-  
+
         // 3. Call Groq for analysis and improvement
         const chatCompletion = await groq.chat.completions.create({
             messages: [
@@ -317,7 +317,7 @@ app.post('/api/optimize-resume', async (req, res) => {
         console.log(`[OPTIMIZE] Received request. Resume length: ${originalResume.length}, Missing skills: ${(missingSkills || []).length}`);
 
         // If we have a structured profile, we can do a much better job
-        const userContent = profile 
+        const userContent = profile
             ? `Rewrite this resume to optimize it for the following job description.
               
               CURRENT PROFILE:
