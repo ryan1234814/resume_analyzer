@@ -318,7 +318,7 @@ export const DetailsPane: React.FC<DetailsPaneProps> = ({ profile, setProfile, c
       <div className="p-6 border-b border-slate-100 bg-slate-50 sticky top-0 z-10 flex flex-col gap-4">
         <div className="flex justify-between items-start">
             <div>
-            <h2 className="text-xl font-bold text-slate-800">Details Pane</h2>
+            <h2 className="text-xl font-bold text-slate-800">Details</h2>
             <p className="text-sm text-slate-500">Enter your information below</p>
             </div>
             <div className="flex gap-2">

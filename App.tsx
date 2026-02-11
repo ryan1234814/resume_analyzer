@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { DetailsPane } from './components/DetailsPane';
 import { PreviewPane } from './components/PreviewPane';
 import { AnalysisPane } from './components/AnalysisPane';
+import { Login } from './components/Login';
 import { UserProfile, AnalysisResult } from './types';
 import { analyzeAndEnhanceResume } from './services/geminiService';
 
@@ -49,6 +50,7 @@ export default function App() {
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [mobileTab, setMobileTab] = useState<'details' | 'preview' | 'analysis'>('details');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   // Ref to track the last content that was successfully analyzed
   const lastAnalyzedHash = useRef<string>(getContentHash(initialProfile));
@@ -111,6 +113,10 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [profile, runAnalysis]);
 
+  if (!isAuthenticated) {
+      return <Login onLogin={() => setIsAuthenticated(true)} />;
+  }
+
   return (
     <div className="flex h-screen w-full flex-col lg:flex-row overflow-hidden">
       {/* Mobile Tab Navigation */}
@@ -131,7 +137,7 @@ export default function App() {
           className={`flex-1 p-3 text-sm font-medium ${mobileTab === 'analysis' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-slate-500'}`}
           onClick={() => setMobileTab('analysis')}
         >
-          Analysis
+          Report
         </button>
       </div>
 
@@ -154,7 +160,7 @@ export default function App() {
 
       {/* Pane 3: Analysis (Right) */}
       <div className={`${mobileTab === 'analysis' ? 'block' : 'hidden'} lg:block lg:w-[25%] h-full`}>
-        <AnalysisPane analysis={analysis} className="h-full" />
+        <AnalysisPane analysis={analysis} profile={profile} setProfile={setProfile} className="h-full" />
       </div>
     </div>
   );

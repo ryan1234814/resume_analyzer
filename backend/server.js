@@ -303,6 +303,94 @@ ${JSON.stringify(cleanProfile, null, 2)}`
     }
 });
 
+// =============================================
+// OPTIMIZE RESUME ENDPOINT (GenAI Rewrite)
+// =============================================
+app.post('/api/optimize-resume', async (req, res) => {
+    try {
+        const { originalResume, jobDescription, missingSkills, profile } = req.body;
+
+        if (!originalResume || !jobDescription) {
+            return res.status(400).json({ error: "Missing originalResume or jobDescription" });
+        }
+
+        console.log(`[OPTIMIZE] Received request. Resume length: ${originalResume.length}, Missing skills: ${(missingSkills || []).length}`);
+
+        // If we have a structured profile, we can do a much better job
+        const userContent = profile 
+            ? `Rewrite this resume to optimize it for the following job description.
+              
+              CURRENT PROFILE:
+              ${JSON.stringify(profile)}
+
+              JOB DESCRIPTION:
+              ${jobDescription}
+
+              MISSING SKILLS TO INCORPORATE:
+              ${(missingSkills || []).join(', ')}`
+            : `Rewrite this resume text to optimize it for the following job description.
+            
+              ORIGINAL RESUME:
+              ${originalResume}
+
+              JOB DESCRIPTION:
+              ${jobDescription}
+
+              MISSING SKILLS TO INCORPORATE:
+              ${(missingSkills || []).join(', ')}`;
+
+        const chatCompletion = await groq.chat.completions.create({
+            messages: [
+                {
+                    role: "system",
+                    content: `You are a professional resume optimization expert. You rewrite resumes to maximize ATS compatibility and impact. You always return ONLY valid JSON.`
+                },
+                {
+                    role: "user",
+                    content: `${userContent}
+
+RULES:
+1. Rewrite ALL bullet points using strong action verbs and quantifiable metrics (XYZ Formula).
+2. Naturally weave in missing skills where they genuinely fit.
+3. Remove vague phrases.
+4. Return a "structuredData" object that perfectly matches the input profile structure (same IDs if possible, or new ones).
+5. Also return "optimizedResume" as a clean text representation.
+
+Return this EXACT JSON structure:
+{
+  "optimizedResume": "Full text string of the resume...",
+  "structuredData": {
+    "summary": "Rewritten summary...",
+    "skills": "Rewritten skills string...",
+    "experience": [
+      { "id": "use_original_id_if_available", "company": "...", "role": "...", "startDate": "...", "endDate": "...", "description": "Rewritten XYZ bullet points here..." }
+    ],
+    "projects": [
+      { "id": "use_original_id", "name": "...", "technologies": "...", "description": "Rewritten description..." }
+    ]
+  }
+}`
+                }
+            ],
+            model: "llama-3.3-70b-versatile",
+            temperature: 0.4,
+            max_tokens: 8192,
+            response_format: { type: "json_object" }
+        });
+
+        const responseText = chatCompletion.choices[0]?.message?.content;
+        if (!responseText) throw new Error("No response from Groq");
+
+        const data = JSON.parse(responseText);
+        console.log(`[OPTIMIZE] Success. Optimized resume length: ${(data.optimizedResume || '').length}`);
+        res.json(data);
+
+    } catch (error) {
+        console.error("[OPTIMIZE] Error:", error.message || error);
+        res.status(500).json({ error: error.message || "Optimization failed" });
+    }
+});
+
 // --- Start Server ---
 const server = app.listen(PORT, () => {
     console.log(`Backend server running on http://localhost:${PORT}`);
